@@ -69,20 +69,20 @@ internal class SafClientScanner(private val resolver: ContentResolver) {
                     failures += "VAL-04: invalid MPQ header: Data/${entry.name}"
                 }
             }
-            val localeDir = children.firstOrNull {
-                it.directory && it.name in KNOWN_LOCALES
-            }
-            if (localeDir == null) {
+            val localeDirs = children.filter { it.directory && it.name in KNOWN_LOCALES }
+            if (localeDirs.isEmpty()) {
                 warnings += "VAL-05: no recognized locale directory found in Data; realmlist.wtf may be missing"
             } else {
-                val localeChildren = access.children(localeDir.id)
-                val realmlist = localeChildren.firstOrNull {
-                    !it.directory && it.name.equals("realmlist.wtf", ignoreCase = true)
-                }
-                if (realmlist == null) {
-                    warnings += "VAL-05: realmlist.wtf absent in Data/${localeDir.name}; configure before launch"
-                } else {
-                    warnings += "VAL-05: locale ${localeDir.name} detected"
+                for (localeDir in localeDirs) {
+                    val localeChildren = access.children(localeDir.id)
+                    val realmlist = localeChildren.firstOrNull {
+                        !it.directory && it.name.equals("realmlist.wtf", ignoreCase = true)
+                    }
+                    if (realmlist == null) {
+                        warnings += "VAL-05: realmlist.wtf absent in Data/${localeDir.name}; configure before launch"
+                    } else {
+                        warnings += "VAL-05: locale ${localeDir.name} detected"
+                    }
                 }
             }
         }

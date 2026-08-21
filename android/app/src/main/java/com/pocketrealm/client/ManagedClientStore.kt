@@ -110,12 +110,13 @@ internal class ManagedClientStore(context: Context) {
         check(File(root, "Data/common.MPQ").isFile && File(root, "Data/lichking.MPQ").isFile) {
             "managed client base data is incomplete"
         }
-        val realmlistFile = findLocaleRealmlist(root)
-        check(realmlistFile != null && realmlistFile.isFile &&
+        val realmlistFile = findLocaleRealmlistFile(root)
+            ?: error("managed client endpoint file is absent or unsafe (expected at Data/<locale>/realmlist.wtf)")
+        check(realmlistFile.isFile &&
             !Files.isSymbolicLink(realmlistFile.toPath()) && realmlistFile.length() in 1..64) {
             "managed client endpoint file is absent or unsafe (expected at Data/<locale>/realmlist.wtf)"
         }
-        val realmlist = realmlistFile!!.readText().trim()
+        val realmlist = realmlistFile.readText().trim()
         check(realmlist.startsWith("set realmlist ") &&
             runCatching { RealmEndpoint.parseStored(realmlist.removePrefix("set realmlist ")) }.isSuccess) {
             "managed client endpoint is not a canonical local/private IPv4 address"
@@ -134,9 +135,6 @@ internal class ManagedClientStore(context: Context) {
 
     private fun sha256(file: File): String = com.pocketrealm.fs.FileDigests.sha256(file)
 
-    /** Finds the locale-specific realmlist.wtf under Data/<locale>/ for a 3.3.5a installation. */
-    private fun findLocaleRealmlist(root: File): File? = findLocaleRealmlistFile(root)
-
     companion object {
         val WOTLK_LOCALES = listOf(
             "enUS", "enGB", "deDE", "frFR", "zhCN", "zhTW", "koKR", "ruRU", "esES", "esMX", "ptBR", "itIT",
@@ -151,7 +149,7 @@ internal class ManagedClientStore(context: Context) {
             if (!dataDir.isDirectory) return null
             for (locale in WOTLK_LOCALES) {
                 val candidate = File(dataDir, "$locale/realmlist.wtf")
-                if (candidate.isFile) return candidate.canonicalFile
+                if (candidate.isFile) return candidate
             }
             return null
         }

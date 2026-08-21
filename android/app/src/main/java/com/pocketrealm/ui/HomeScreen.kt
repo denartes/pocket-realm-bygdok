@@ -912,6 +912,6 @@ internal fun homeActionAvailability(
         startRealmAndGame = settingsReady && clientAvailable && canLaunchGame,
         joinLan = clientAvailable,
         launchClient = clientAvailable && canLaunchGame && !clientRetryPending,
-        launchGameOnly = settingsReady && clientAvailable,
+        launchGameOnly = settingsReady && clientAvailable && !clientRetryPending,
     )
 }

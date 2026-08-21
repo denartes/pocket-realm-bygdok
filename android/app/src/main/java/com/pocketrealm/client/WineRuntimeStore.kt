@@ -2027,9 +2027,8 @@ internal class WineRuntimeStore(private val context: Context) {
         InGameSettingsEditLock.acquire(stableClientRoot()).use {
             // For 3.3.5a: write realmlist.wtf to all detected locale directories under Data/<locale>/.
             val localeRealmlist = ManagedClientStore.findLocaleRealmlistFile(workingDir)
-            ClientRealmEndpointProjection.project(
-                localeRealmlist ?: File(workingDir, "realmlist.wtf"), realmEndpoint,
-            )
+                ?: error("no locale directory found for realmlist.wtf; expected Data/<locale>/realmlist.wtf")
+            ClientRealmEndpointProjection.project(localeRealmlist, realmEndpoint)
             File(workingDir, "WTF").mkdirs()
             seedFirstLoginAccountDefaults(workingDir)
             val base = if (configFile.isFile) configFile.readText(Charsets.UTF_8) else null

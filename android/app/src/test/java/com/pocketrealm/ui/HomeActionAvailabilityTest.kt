@@ -37,7 +37,7 @@ class HomeActionAvailabilityTest {
 
         val retrying = homeActionAvailability(true, null, canLaunchGame = true, clientRetryPending = true)
         assertFalse(retrying.launchClient)
-        assertTrue(retrying.launchGameOnly)
+        assertFalse(retrying.launchGameOnly)
 
         // Before the first settings emission every start action reads as
         // unavailable instead of enabled-but-silent; client-only actions
