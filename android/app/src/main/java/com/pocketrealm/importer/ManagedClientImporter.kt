@@ -41,7 +41,7 @@ class ManagedClientImporter(
         )
         try {
         val scanner = SafClientScanner(context.contentResolver).scan(treeUri)
-        if (!scanner.supported || scanner.clientId != ClientRuntimeContract.WOW_5875_ID) {
+        if (!scanner.supported || scanner.clientId != ClientRuntimeContract.WOW_12340_ID) {
             throw ImportRejected(scanner.failures.joinToString("; ").ifBlank { "unsupported client selection" })
         }
         val source = SafTreeSource(context.contentResolver, treeUri, limits)

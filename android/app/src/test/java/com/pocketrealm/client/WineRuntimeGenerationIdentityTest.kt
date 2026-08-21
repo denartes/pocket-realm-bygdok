@@ -21,7 +21,7 @@ class WineRuntimeGenerationIdentityTest {
         prefixSchema = 1,
         translatorId = "box64",
         rendererId = "dxvk",
-        managedClientId = "wow-1.12.1-5875",
+        managedClientId = "wow-3.3.5a-12340",
         managedClientGeneration = "11111111-1111-1111-1111-111111111111",
         managedClientManifestSha256 = "1".repeat(64),
         managedClientExecutableSha256 = "2".repeat(64),

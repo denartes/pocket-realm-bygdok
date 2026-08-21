@@ -44,6 +44,10 @@ class RuntimeTopologyTest {
             listOf(RuntimeComponent.DATABASE, RuntimeComponent.REALM, RuntimeComponent.WORLD),
             RuntimeLaunchSpec.lanHost("profile", "10.0.0.4").componentPlan(),
         )
+        assertEquals(
+            listOf(RuntimeComponent.CLIENT),
+            RuntimeLaunchSpec.gameOnly("profile").componentPlan(),
+        )
     }
 
     @Test fun clientRequirementsAreExplicitAndServerOnlyDefaultsStayIndependent() {

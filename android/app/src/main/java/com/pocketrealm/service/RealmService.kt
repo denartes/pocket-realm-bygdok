@@ -175,6 +175,9 @@ class RealmService : Service() {
                     includeClient = intent.getBooleanExtra(EXTRA_INCLUDE_CLIENT, false),
                 )
             }
+            ACTION_LAUNCH_GAME -> submitOperation("launch-game") {
+                supervisor.start(RuntimeLaunchSpec.gameOnly(AndroidRuntimeBackend.INTEGRATED_PROFILE))
+            }
             ACTION_HOST_LAN -> submitOperation("host-lan") {
                 runCatching {
                     RuntimeLaunchSpec.lanHost(
@@ -580,6 +583,7 @@ class RealmService : Service() {
         const val ACTION_START = "com.pocketrealm.action.START"
         const val ACTION_HOST_LAN = "com.pocketrealm.action.HOST_LAN"
         const val ACTION_JOIN_LAN = "com.pocketrealm.action.JOIN_LAN"
+        const val ACTION_LAUNCH_GAME = "com.pocketrealm.action.LAUNCH_GAME"
         const val ACTION_SAVE_EXIT = "com.pocketrealm.action.SAVE_EXIT"
         const val ACTION_STOP = "com.pocketrealm.action.STOP"
         private const val EXTRA_PROFILE_ID = "com.pocketrealm.extra.PROFILE_ID"
@@ -641,6 +645,12 @@ class RealmService : Service() {
 
         fun saveExit(context: Context) {
             context.startService(Intent(context, RealmService::class.java).setAction(ACTION_SAVE_EXIT))
+        }
+
+        fun launchGame(context: Context) {
+            context.startForegroundService(
+                Intent(context, RealmService::class.java).setAction(ACTION_LAUNCH_GAME),
+            )
         }
     }
 }

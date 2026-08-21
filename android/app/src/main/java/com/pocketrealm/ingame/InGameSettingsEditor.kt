@@ -86,7 +86,7 @@ internal class InGameSettingsEditor(private val context: Context) {
     private suspend fun <T> underLease(block: suspend (File) -> T): T? {
         val leased = withContext(Dispatchers.IO) {
             runCatching {
-                ManagedClientStore(context).acquireRuntime(ClientRuntimeContract.WOW_5875_ID)
+                ManagedClientStore(context).acquireRuntime(ClientRuntimeContract.WOW_12340_ID)
             }.getOrNull()
         } ?: return null
         return leased.use { held ->

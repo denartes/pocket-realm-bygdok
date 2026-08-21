@@ -74,8 +74,11 @@ class DurableRuntimeSupervisor(
                 if (component == RuntimeComponent.CLIENT) {
                     return@withLock isolateClientFailure(
                         detail = _state.value.lastError ?: "client start failed",
-                        durableAction = if (spec.mode == RuntimeMode.LAN_JOIN)
-                            "lan-client-start-failed" else "client-start-failed-realm-retained",
+                        durableAction = when (spec.mode) {
+                            RuntimeMode.LAN_JOIN -> "lan-client-start-failed"
+                            RuntimeMode.GAME_ONLY -> "game-only-client-start-failed"
+                            else -> "client-start-failed-realm-retained"
+                        },
                         isolatedOperationOk = false,
                     )
                 }
@@ -115,7 +118,7 @@ class DurableRuntimeSupervisor(
         if (current.phase !in setOf(RuntimePhase.CLIENT_FAILED, RuntimePhase.WORLD_READY)) {
             return@withLock operation(false, "client relaunch is not available in ${current.phase}")
         }
-        if (current.runtimeMode != RuntimeMode.LAN_JOIN &&
+        if (current.runtimeMode != RuntimeMode.LAN_JOIN && current.runtimeMode != RuntimeMode.GAME_ONLY &&
             listOf(RuntimeComponent.DATABASE, RuntimeComponent.REALM, RuntimeComponent.WORLD)
                 .any { current.components.getValue(it).state != ComponentLifecycle.READY }) {
             return@withLock operation(false, "server dependency is not ready")
@@ -232,8 +235,11 @@ class DurableRuntimeSupervisor(
             if (component == RuntimeComponent.CLIENT) {
                 return@withLock isolateClientFailure(
                     detail = "CLIENT: $detail",
-                    durableAction = if (_state.value.runtimeMode == RuntimeMode.LAN_JOIN)
-                        "lan-client-failed" else "client-failed-realm-retained",
+                    durableAction = when (_state.value.runtimeMode) {
+                        RuntimeMode.LAN_JOIN -> "lan-client-failed"
+                        RuntimeMode.GAME_ONLY -> "game-only-client-failed"
+                        else -> "client-failed-realm-retained"
+                    },
                     isolatedOperationOk = true,
                 )
             }
@@ -310,7 +316,7 @@ class DurableRuntimeSupervisor(
             lastDurableAction = "dirty-journal-recovery-started",
             recoverability = Recoverability.RECOVERY_REQUIRED,
         ))
-        val recoveryOrder = if (prior.runtimeMode == RuntimeMode.LAN_JOIN)
+        val recoveryOrder = if (prior.runtimeMode == RuntimeMode.LAN_JOIN || prior.runtimeMode == RuntimeMode.GAME_ONLY)
             listOf(RuntimeComponent.CLIENT) else STOP_ORDER
         for (component in recoveryOrder) {
             val recorded = prior.components.getValue(component)
@@ -334,7 +340,7 @@ class DurableRuntimeSupervisor(
                 return false
             }
         }
-        if (prior.runtimeMode != RuntimeMode.LAN_JOIN) {
+        if (prior.runtimeMode != RuntimeMode.LAN_JOIN && prior.runtimeMode != RuntimeMode.GAME_ONLY) {
             val database = runCatching {
                 withTimeout(timeouts.recoveryMs) { backend.recoverDatabase() }
             }.getOrElse { RuntimeActionResult(false, it.message ?: it.javaClass.simpleName) }
@@ -391,7 +397,7 @@ class DurableRuntimeSupervisor(
                 detail = if (graceful.ok) "clean stop" else "forced stop")
             publish(_state.value.copy(lastDurableAction = "client-stopped"))
         }
-        val world = if (_state.value.runtimeMode == RuntimeMode.LAN_JOIN) null
+        val world = if (_state.value.runtimeMode == RuntimeMode.LAN_JOIN || _state.value.runtimeMode == RuntimeMode.GAME_ONLY) null
             else ownerOf(RuntimeComponent.WORLD)
         if (world != null && _state.value.components.getValue(RuntimeComponent.WORLD).state == ComponentLifecycle.READY) {
             val saved = runCatching {
@@ -400,7 +406,7 @@ class DurableRuntimeSupervisor(
             durable = durable && saved.ok
             publish(_state.value.copy(lastDurableAction = if (saved.ok) "world-save-acknowledged" else "world-save-failed"))
         }
-        val serverStopOrder = if (_state.value.runtimeMode == RuntimeMode.LAN_JOIN)
+        val serverStopOrder = if (_state.value.runtimeMode == RuntimeMode.LAN_JOIN || _state.value.runtimeMode == RuntimeMode.GAME_ONLY)
             emptyList() else STOP_ORDER.drop(1)
         for (component in serverStopOrder) {
             val owner = ownerOf(component) ?: continue
@@ -530,6 +536,7 @@ class DurableRuntimeSupervisor(
             RuntimeMode.LOCAL -> RuntimeLaunchSpec.local(profile, includeClient)
             RuntimeMode.LAN_JOIN -> RuntimeLaunchSpec.lanJoin(profile, snapshot.realmEndpoint.address)
             RuntimeMode.LAN_HOST -> RuntimeLaunchSpec.lanHost(profile, snapshot.realmEndpoint.address, includeClient)
+            RuntimeMode.GAME_ONLY -> RuntimeLaunchSpec.gameOnly(profile)
         }
     }
 

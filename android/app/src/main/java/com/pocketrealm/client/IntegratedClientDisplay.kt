@@ -71,7 +71,7 @@ class ClientDisplayService : Service() {
             frameCap: Int,
         ): String = guarded {
             ownership.requireOwner(instanceToken)
-            require(clientId == ClientRuntimeContract.WOW_5875_ID) { "unauthorized display client" }
+            require(clientId == ClientRuntimeContract.WOW_12340_ID) { "unauthorized display client" }
             val root = File(runtimeRoot).canonicalFile
             val allowedRoots = listOf("wine", "arm-translated")
                 .map { File(noBackupFilesDir, it).canonicalFile.toPath() }

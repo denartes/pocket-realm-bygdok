@@ -50,8 +50,7 @@ internal class SafClientScanner(private val resolver: ContentResolver) {
                 failures += "VAL-03: expected $EXPECTED_VERSION, detected ${identity.version ?: "no matching version resource"}"
             }
             if (identity?.version == EXPECTED_VERSION) {
-                if (identity.sha256 == KNOWN_EXE_SHA256) warnings += "VAL-03: executable hash matches the inspected build-5875 copy"
-                else warnings += "VAL-03: build confirmed; this WoW.exe is accepted for vanilla launch, but optional executable tweaks require the inspected byte layout"
+                warnings += "VAL-03: build 12340 confirmed; WoW.exe accepted for 3.3.5a launch"
             }
         }
 
@@ -70,7 +69,22 @@ internal class SafClientScanner(private val resolver: ContentResolver) {
                     failures += "VAL-04: invalid MPQ header: Data/${entry.name}"
                 }
             }
-            warnings += "VAL-05: FLAT_ENGLISH_LOCALE_INFERRED"
+            val localeDirs = children.filter { it.directory && it.name in KNOWN_LOCALES }
+            if (localeDirs.isEmpty()) {
+                warnings += "VAL-05: no recognized locale directory found in Data; realmlist.wtf may be missing"
+            } else {
+                for (localeDir in localeDirs) {
+                    val localeChildren = access.children(localeDir.id)
+                    val realmlist = localeChildren.firstOrNull {
+                        !it.directory && it.name.equals("realmlist.wtf", ignoreCase = true)
+                    }
+                    if (realmlist == null) {
+                        warnings += "VAL-05: realmlist.wtf absent in Data/${localeDir.name}; configure before launch"
+                    } else {
+                        warnings += "VAL-05: locale ${localeDir.name} detected"
+                    }
+                }
+            }
         }
 
         val customDlls = root.filter {
@@ -82,7 +96,7 @@ internal class SafClientScanner(private val resolver: ContentResolver) {
         val supported = failures.isEmpty() && identity?.version == EXPECTED_VERSION
         return Result(
             supported = supported,
-            clientId = if (supported) ClientRuntimeContract.WOW_5875_ID else null,
+            clientId = if (supported) ClientRuntimeContract.WOW_12340_ID else null,
             version = identity?.version,
             build = identity?.build,
             executableSha256 = identity?.sha256,
@@ -172,7 +186,7 @@ internal class SafClientScanner(private val resolver: ContentResolver) {
             val ms = u32(offset + 8)
             val ls = u32(offset + 12)
             val candidate = listOf((ms ushr 16).toInt(), (ms and 0xffff).toInt(), (ls ushr 16).toInt(), (ls and 0xffff).toInt())
-            if (candidate[0] == 1 && candidate[1] == 12 && candidate[2] == 1) {
+            if (candidate[0] == 3 && candidate[1] == 3 && candidate[2] == 5) {
                 version = candidate.joinToString(".")
                 build = candidate[3]
                 break
@@ -183,10 +197,10 @@ internal class SafClientScanner(private val resolver: ContentResolver) {
     }
 
     private companion object {
-        const val EXPECTED_VERSION = "1.12.1.5875"
-        const val KNOWN_EXE_SHA256 = "b4756d38ef207c02ed651f4952bd89a70b4857b73a33413339e1b285b28d2dc7"
+        const val EXPECTED_VERSION = "3.3.5.12340"
         const val MAX_EXE_BYTES = 32 * 1024 * 1024
-        val REQUIRED_MPQS = setOf("base.mpq", "dbc.mpq", "fonts.mpq", "interface.mpq", "misc.mpq", "model.mpq", "sound.mpq", "speech.mpq", "terrain.mpq", "texture.mpq", "wmo.mpq")
+        val REQUIRED_MPQS = setOf("common.mpq", "common-2.mpq", "expansion.mpq", "lichking.mpq", "patch.mpq")
+        val KNOWN_LOCALES = setOf("enUS", "enGB", "deDE", "frFR", "zhCN", "zhTW", "koKR", "ruRU", "esES", "esMX", "ptBR", "itIT")
         val STANDARD_ROOT_DLLS = setOf("dbghelp.dll", "divxdecoder.dll", "fmod.dll", "ijl15.dll", "scan.dll", "unicows.dll")
     }
 }

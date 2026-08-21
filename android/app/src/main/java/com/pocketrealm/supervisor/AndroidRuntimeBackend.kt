@@ -80,6 +80,9 @@ class AndroidRuntimeBackend(context: Context) : RuntimeBackend {
         if (spec.mode == RuntimeMode.LAN_JOIN && profileId != INTEGRATED_PROFILE) {
             return@withContext RuntimeActionResult(false, "LAN join uses the normal client profile")
         }
+        if (spec.mode == RuntimeMode.GAME_ONLY && profileId != INTEGRATED_PROFILE) {
+            return@withContext RuntimeActionResult(false, "game-only launch uses the normal client profile")
+        }
         if (spec.requiresClient) {
             val runtimeSelection = ClientRuntimeSelector.select(appContext, ArmTranslationBackend.BOX64)
             if (!runtimeSelection.supported) {
@@ -146,8 +149,8 @@ class AndroidRuntimeBackend(context: Context) : RuntimeBackend {
                 }
             }
         }
-        if (spec.mode == RuntimeMode.LAN_JOIN) {
-            return@withContext RuntimeActionResult(true, "client and private LAN endpoint verified")
+        if (spec.mode == RuntimeMode.LAN_JOIN || spec.mode == RuntimeMode.GAME_ONLY) {
+            return@withContext RuntimeActionResult(true, "client and endpoint verified for ${spec.mode.name.lowercase().replace('_', ' ')}")
         }
         if (spec.mode == RuntimeMode.LAN_HOST) {
             val runtimeSettings = Settings(appContext).flow.first()
