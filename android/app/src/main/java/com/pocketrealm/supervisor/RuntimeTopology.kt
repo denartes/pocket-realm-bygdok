@@ -5,7 +5,7 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 
 /** The only supported network topologies. Missing/legacy state always resolves to LOCAL. */
-enum class RuntimeMode { LOCAL, LAN_JOIN, LAN_HOST }
+enum class RuntimeMode { LOCAL, LAN_JOIN, LAN_HOST, GAME_ONLY }
 
 /**
  * Canonical, numeric IPv4 endpoint. Ports are deliberately not user input in v1.
@@ -95,15 +95,20 @@ data class RuntimeLaunchSpec(
                 }
                 require(allowLanPlayers) { "LAN hosting requires explicit allowLanPlayers authorization" }
             }
+            RuntimeMode.GAME_ONLY -> {
+                require(endpoint.isLoopback) { "game-only mode requires loopback" }
+                require(includeClient) { "game-only mode requires the client" }
+                require(!allowLanPlayers) { "game-only mode cannot authorize LAN exposure" }
+            }
         }
     }
 
     /** Client-only requirements must never leak into a server-only realm start. */
-    val requiresClient: Boolean get() = mode == RuntimeMode.LAN_JOIN || includeClient
-    val requiresServer: Boolean get() = mode != RuntimeMode.LAN_JOIN
+    val requiresClient: Boolean get() = mode == RuntimeMode.LAN_JOIN || mode == RuntimeMode.GAME_ONLY || includeClient
+    val requiresServer: Boolean get() = mode != RuntimeMode.LAN_JOIN && mode != RuntimeMode.GAME_ONLY
 
     fun componentPlan(): List<RuntimeComponent> = when (mode) {
-        RuntimeMode.LAN_JOIN -> listOf(RuntimeComponent.CLIENT)
+        RuntimeMode.LAN_JOIN, RuntimeMode.GAME_ONLY -> listOf(RuntimeComponent.CLIENT)
         RuntimeMode.LOCAL, RuntimeMode.LAN_HOST -> buildList {
             add(RuntimeComponent.DATABASE)
             add(RuntimeComponent.REALM)
@@ -128,6 +133,11 @@ data class RuntimeLaunchSpec(
 
         fun local(profileId: String, includeClient: Boolean = false) = RuntimeLaunchSpec(
             RuntimeMode.LOCAL, profileId, RealmEndpoint.LOCAL, includeClient, allowLanPlayers = false,
+        )
+
+        fun gameOnly(profileId: String) = RuntimeLaunchSpec(
+            RuntimeMode.GAME_ONLY, profileId, RealmEndpoint.LOCAL, includeClient = true,
+            allowLanPlayers = false,
         )
 
         fun lanJoin(profileId: String, address: String) = RuntimeLaunchSpec(
@@ -158,9 +168,9 @@ data class RuntimeLaunchSpec(
                 "LAN ports are fixed in launch schema v1"
             }
             val mode = RuntimeMode.valueOf(value.getString("mode"))
-            val endpoint = if (mode == RuntimeMode.LOCAL) {
+            val endpoint = if (mode == RuntimeMode.LOCAL || mode == RuntimeMode.GAME_ONLY) {
                 require(value.getString("endpoint") == RealmEndpoint.LOOPBACK_ADDRESS) {
-                    "local launch endpoint must be loopback"
+                    "local/game-only launch endpoint must be loopback"
                 }
                 RealmEndpoint.LOCAL
             } else RealmEndpoint.parseLan(value.getString("endpoint"))

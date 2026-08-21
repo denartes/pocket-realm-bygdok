@@ -148,7 +148,7 @@ class ClientRuntimeService : Service() {
             var clientFailure: String? = null
             val clientSupported = when (clientId) {
                 ClientRuntimeContract.SELF_TEST_ID -> true
-                ClientRuntimeContract.WOW_5875_ID -> runCatching {
+                ClientRuntimeContract.WOW_12340_ID -> runCatching {
                     ManagedClientStore(applicationContext).load(clientId)
                 }.onFailure { clientFailure = it.message ?: it.javaClass.simpleName }.isSuccess
                 else -> false

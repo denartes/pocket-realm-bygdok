@@ -90,9 +90,8 @@ class ClientGenerationStore(context: Context) {
             }.sortedBy { it.getString("path").lowercase() }.toList()
         val manifest = JSONObject()
             .put("schema", 2).put("complete", true)
-            .put("clientId", ClientRuntimeContract.WOW_5875_ID)
-            .put("identity", identity)
-            .put("executable", "WoW.exe").put("directLaunch", true)
+            .put("clientId", ClientRuntimeContract.WOW_12340_ID)
+            .put("identity", identity).put("directLaunch", true)
             .put("sourceRuntimeDependency", false).put("sourceFingerprint", sourceFingerprint)
             .put("managedRoot", "no_backup/client/generations/$importId")
             .put("safeMode", JSONObject()
@@ -131,7 +130,7 @@ class ClientGenerationStore(context: Context) {
             atomicWrite(previousPointer, checkNotNull(activePointer.takeIf { it.isFile }).readBytes())
         }
         val pointer = JSONObject().put("schema", 1).put("generation", generation)
-            .put("clientId", ClientRuntimeContract.WOW_5875_ID)
+            .put("clientId", ClientRuntimeContract.WOW_12340_ID)
             .put("manifestSha256", manifestSha256).put("activatedAtMs", System.currentTimeMillis())
         atomicWrite(activePointer, pointer.toString().toByteArray(Charsets.UTF_8))
         val keep = setOfNotNull(generation, priorGeneration)
@@ -142,7 +141,21 @@ class ClientGenerationStore(context: Context) {
     }
 
     private fun writeManagedConfiguration(staging: File) {
-        atomicWrite(File(staging, "realmlist.wtf"), "set realmlist 127.0.0.1\r\n".toByteArray())
+        // For WoW 3.3.5a: realmlist.wtf lives in the locale-specific Data/<locale>/ directory.
+        val dataDir = File(staging, "Data")
+        var realmlistWritten = false
+        if (dataDir.isDirectory) {
+            for (locale in com.pocketrealm.client.ManagedClientStore.WOTLK_LOCALES) {
+                val localeDir = File(dataDir, locale)
+                if (localeDir.isDirectory) {
+                    atomicWrite(File(localeDir, "realmlist.wtf"), "set realmlist 127.0.0.1\r\n".toByteArray())
+                    realmlistWritten = true
+                }
+            }
+        }
+        if (!realmlistWritten) {
+            atomicWrite(File(staging, "realmlist.wtf"), "set realmlist 127.0.0.1\r\n".toByteArray())
+        }
         atomicWrite(File(staging, "WTF/Config.wtf"), SAFE_CONFIG.normalizeRawConfigLineEndings().toByteArray())
     }
 
@@ -181,7 +194,7 @@ class ClientGenerationStore(context: Context) {
     private fun validateManifest(root: File, manifestFile: File, importId: String): String {
         val manifest = JSONObject(manifestFile.readText())
         check(manifest.getInt("schema") == 2 && manifest.getBoolean("complete"))
-        check(manifest.getString("clientId") == ClientRuntimeContract.WOW_5875_ID)
+        check(manifest.getString("clientId") == ClientRuntimeContract.WOW_12340_ID)
         check(manifest.getString("managedRoot").endsWith("/$importId"))
         for (index in 0 until manifest.getJSONArray("files").length()) {
             val record = manifest.getJSONArray("files").getJSONObject(index)

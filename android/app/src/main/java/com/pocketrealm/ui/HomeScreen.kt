@@ -252,6 +252,10 @@ fun HomeScreen(
         )
     }
     val saveAndExit = { RealmService.saveExit(context) }
+    val launchGame: () -> Unit = {
+        pendingAutoEnterBase = displayHost?.generation ?: -1L
+        RealmService.launchGame(context)
+    }
     val retryGame: () -> Unit = {
         if (!clientRetryPending) {
             clientRetryPending = true
@@ -355,6 +359,7 @@ fun HomeScreen(
                     onStartRealm = startRealmOnly,
                     onStartAll = startRealmAndGame,
                     onSaveExit = saveAndExit,
+                    onLaunchGame = launchGame,
                     onEnterGame = enterGame,
                     onRetryGame = retryGame,
                     clientRetryPending = clientRetryPending,
@@ -412,6 +417,7 @@ fun HomeScreen(
                     onStartRealm = startRealmOnly,
                     onStartAll = startRealmAndGame,
                     onSaveExit = saveAndExit,
+                    onLaunchGame = launchGame,
                     onEnterGame = enterGame,
                     onRetryGame = retryGame,
                     clientRetryPending = clientRetryPending,
@@ -462,6 +468,7 @@ private fun RealmControlCard(
     onStartRealm: () -> Unit,
     onStartAll: () -> Unit,
     onSaveExit: () -> Unit,
+    onLaunchGame: () -> Unit,
     onEnterGame: (() -> Unit)?,
     onRetryGame: () -> Unit,
     clientRetryPending: Boolean,
@@ -544,6 +551,12 @@ private fun RealmControlCard(
                                     .testTag("realm-start-all"),
                             ) { Text("Realm + game") }
                         }
+                        OutlinedButton(
+                            onClick = onLaunchGame,
+                            enabled = actions.launchGameOnly,
+                            modifier = (if (fillRow) Modifier.fillMaxWidth() else Modifier)
+                                .testTag("launch-game-only"),
+                        ) { Text("Game") }
                         if (!canLaunchGame) Text(
                             "Start the realm, create your account, then start the game.",
                             style = MaterialTheme.typography.labelSmall,
@@ -880,6 +893,7 @@ internal data class HomeActionAvailability(
     val startRealmAndGame: Boolean,
     val joinLan: Boolean,
     val launchClient: Boolean,
+    val launchGameOnly: Boolean,
 )
 
 /** Graphics/client failures never block the independent DB/realm/world action. */
@@ -898,5 +912,6 @@ internal fun homeActionAvailability(
         startRealmAndGame = settingsReady && clientAvailable && canLaunchGame,
         joinLan = clientAvailable,
         launchClient = clientAvailable && canLaunchGame && !clientRetryPending,
+        launchGameOnly = settingsReady && clientAvailable,
     )
 }

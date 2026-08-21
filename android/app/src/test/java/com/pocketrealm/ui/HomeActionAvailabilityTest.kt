@@ -17,6 +17,7 @@ class HomeActionAvailabilityTest {
         assertFalse(actions.startRealmAndGame)
         assertFalse(actions.joinLan)
         assertFalse(actions.launchClient)
+        assertFalse(actions.launchGameOnly)
     }
 
     @Test fun gameActionsRequireClientAvailabilityAccountAndNoPendingRetry() {
@@ -25,15 +26,18 @@ class HomeActionAvailabilityTest {
         assertTrue(ready.startRealmAndGame)
         assertTrue(ready.joinLan)
         assertTrue(ready.launchClient)
+        assertTrue(ready.launchGameOnly)
 
         val noAccount = homeActionAvailability(true, null, canLaunchGame = false, clientRetryPending = false)
         assertTrue(noAccount.startRealm)
         assertFalse(noAccount.startRealmAndGame)
         assertTrue(noAccount.joinLan)
         assertFalse(noAccount.launchClient)
+        assertTrue(noAccount.launchGameOnly)
 
         val retrying = homeActionAvailability(true, null, canLaunchGame = true, clientRetryPending = true)
         assertFalse(retrying.launchClient)
+        assertTrue(retrying.launchGameOnly)
 
         // Before the first settings emission every start action reads as
         // unavailable instead of enabled-but-silent; client-only actions
@@ -43,5 +47,6 @@ class HomeActionAvailabilityTest {
         assertFalse(loading.startRealmAndGame)
         assertTrue(loading.joinLan)
         assertTrue(loading.launchClient)
+        assertFalse(loading.launchGameOnly)
     }
 }

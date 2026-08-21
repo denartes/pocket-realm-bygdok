@@ -647,8 +647,8 @@ internal class WineRuntimeStore(private val context: Context) {
         rendererPackageId: String?,
         vulkanDriverId: String?,
     ): Prepared {
-        check(clientId == ClientRuntimeContract.WOW_5875_ID) {
-            "ARM translated runtime currently authorizes only the imported build-5875 client"
+        check(clientId == ClientRuntimeContract.WOW_12340_ID) {
+            "ARM translated runtime currently authorizes only the imported build-12340 client"
         }
         val leased = ManagedClientStore(context).acquireRuntime(clientId)
         val managed = leased.client
@@ -1565,8 +1565,8 @@ internal class WineRuntimeStore(private val context: Context) {
             }
         }
 
-        val endpointFile = File(managed.root, "realmlist.wtf")
-        check(endpointFile.isFile && !Files.isSymbolicLink(endpointFile.toPath()) &&
+        val endpointFile = ManagedClientStore.findLocaleRealmlistFile(managed.root)
+        check(endpointFile != null && endpointFile.isFile && !Files.isSymbolicLink(endpointFile.toPath()) &&
             endpointFile.readText().trim() == "set realmlist ${p.realmEndpoint.address}") {
             "prepared realm endpoint changed after preparation"
         }
@@ -1962,7 +1962,7 @@ internal class WineRuntimeStore(private val context: Context) {
         audioMode: String,
         realmEndpoint: RealmEndpoint,
     ): Prepared {
-        check(p.clientId == ClientRuntimeContract.WOW_5875_ID) { "safe profile target mismatch" }
+        check(p.clientId == ClientRuntimeContract.WOW_12340_ID) { "safe profile target mismatch" }
         require(renderer == "dxvk" || renderer == "opengl" || renderer == "virgl" ||
             renderer == "wined3d") {
             "unsupported managed renderer: $renderer"
@@ -2025,8 +2025,10 @@ internal class WineRuntimeStore(private val context: Context) {
         val delivered = mutableListOf<GameSettingsDeliveryEntry>()
         val configText: String
         InGameSettingsEditLock.acquire(stableClientRoot()).use {
+            // For 3.3.5a: write realmlist.wtf to all detected locale directories under Data/<locale>/.
+            val localeRealmlist = ManagedClientStore.findLocaleRealmlistFile(workingDir)
             ClientRealmEndpointProjection.project(
-                File(workingDir, "realmlist.wtf"), realmEndpoint,
+                localeRealmlist ?: File(workingDir, "realmlist.wtf"), realmEndpoint,
             )
             File(workingDir, "WTF").mkdirs()
             seedFirstLoginAccountDefaults(workingDir)

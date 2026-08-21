@@ -56,7 +56,7 @@ internal class ManagedClientStore(context: Context) {
     }
 
     private fun loadUnlocked(clientId: String): ManagedClient {
-        require(clientId == ClientRuntimeContract.WOW_5875_ID) { "unsupported managed client id" }
+        require(clientId == ClientRuntimeContract.WOW_12340_ID) { "unsupported managed client id" }
         val pointer = File(clientRoot, "active.json")
         var expectedManifestHash: String? = null
         var generationIdentity = "legacy-active"
@@ -93,8 +93,8 @@ internal class ManagedClientStore(context: Context) {
         check(identity.getInt("machine") == 0x14c && identity.getInt("optionalMagic") == 0x10b) {
             "managed client is not 32-bit x86 PE32"
         }
-        check(identity.getInt("build") == 5875 && identity.getString("version") == "1.12.1.5875") {
-            "managed client is not WoW 1.12.1 build 5875"
+        check(identity.getInt("build") == 12340 && identity.getString("version") == "3.3.5.12340") {
+            "managed client is not WoW 3.3.5a build 12340"
         }
         val relativeExe = manifest.getString("executable")
         check(relativeExe == "WoW.exe") { "direct WoW.exe launch is required" }
@@ -107,15 +107,15 @@ internal class ManagedClientStore(context: Context) {
         check(sha256(executable) == expectedExecutableSha) {
             "managed WoW.exe hash mismatch"
         }
-        check(File(root, "Data/base.MPQ").isFile && File(root, "Data/interface.MPQ").isFile) {
+        check(File(root, "Data/common.MPQ").isFile && File(root, "Data/lichking.MPQ").isFile) {
             "managed client base data is incomplete"
         }
-        val realmlistFile = File(root, "realmlist.wtf")
-        check(realmlistFile.isFile && realmlistFile.canonicalFile.parentFile == root &&
+        val realmlistFile = findLocaleRealmlist(root)
+        check(realmlistFile != null && realmlistFile.isFile &&
             !Files.isSymbolicLink(realmlistFile.toPath()) && realmlistFile.length() in 1..64) {
-            "managed client endpoint file is absent or unsafe"
+            "managed client endpoint file is absent or unsafe (expected at Data/<locale>/realmlist.wtf)"
         }
-        val realmlist = realmlistFile.readText().trim()
+        val realmlist = realmlistFile!!.readText().trim()
         check(realmlist.startsWith("set realmlist ") &&
             runCatching { RealmEndpoint.parseStored(realmlist.removePrefix("set realmlist ")) }.isSuccess) {
             "managed client endpoint is not a canonical local/private IPv4 address"
@@ -133,4 +133,27 @@ internal class ManagedClientStore(context: Context) {
     }
 
     private fun sha256(file: File): String = com.pocketrealm.fs.FileDigests.sha256(file)
+
+    /** Finds the locale-specific realmlist.wtf under Data/<locale>/ for a 3.3.5a installation. */
+    private fun findLocaleRealmlist(root: File): File? = findLocaleRealmlistFile(root)
+
+    companion object {
+        val WOTLK_LOCALES = listOf(
+            "enUS", "enGB", "deDE", "frFR", "zhCN", "zhTW", "koKR", "ruRU", "esES", "esMX", "ptBR", "itIT",
+        )
+
+        /**
+         * Finds the locale-specific realmlist.wtf under Data/<locale>/ for a 3.3.5a installation.
+         * Returns null when no recognized locale directory is found.
+         */
+        fun findLocaleRealmlistFile(root: File): File? {
+            val dataDir = File(root, "Data")
+            if (!dataDir.isDirectory) return null
+            for (locale in WOTLK_LOCALES) {
+                val candidate = File(dataDir, "$locale/realmlist.wtf")
+                if (candidate.isFile) return candidate.canonicalFile
+            }
+            return null
+        }
+    }
 }
